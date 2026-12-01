@@ -1,6 +1,6 @@
 import sys
 import os
-# Добавляем папку src в пути поиска, чтобы Python нашёл модули
+# Добавляем папку src в пути поиска модулей
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), 'src')))
 
 from flask import Flask
