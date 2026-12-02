@@ -2,34 +2,54 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Матричный процессор</title>
     <style>
-        body { font-family: Arial, sans-serif; margin: 40px; background-color: #f4f4f9; }
-        .container { background: white; padding: 30px; border-radius: 10px; max-width: 600px; margin: auto; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
-        input[type="text"] { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
-        button { background-color: #28a745; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; }
-        button:hover { background-color: #218838; }
-        .result { margin-top: 20px; padding: 15px; background-color: #d1ecf1; border: 1px solid #bee5eb; border-radius: 5px; color: #0c5460; }
-        .error { background-color: #f8d7da; border-color: #f5c6cb; color: #721c24; }
+        body { font-family: Arial; margin: 30px; }
+        table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        .result { margin-top: 20px; padding: 15px; background-color: #d4edda; color: #155724; border-radius: 5px; }
     </style>
 </head>
 <body>
-    <div class="container">
-        <h2>Веб-интерфейс «Матричный процессор»</h2>
-        <p>Введите матрицу в формате JSON (например, [[1, 2], [3, 4]]):</p>
-        
-        <form action="/ui" method="POST">
-            <input type="text" name="matrix_input" placeholder="[[1, 2, 3], [4, 5, 6]]" required>
-            <button type="submit">Вычислить и сохранить</button>
-        </form>
+    <h1>Матричный процессор</h1>
+    <form action="/ui" method="POST">
+        <p>Введите матрицу (JSON):</p>
+        <input type="text" name="matrix_input" placeholder="[[1, 2], [3, 4]]" style="width: 300px; padding: 5px;" required>
+        <button type="submit" style="padding: 5px 15px;">Вычислить</button>
+    </form>
 
-        {% if result %}
-            <div class="result {% if 'Ошибка' in result %}error{% endif %}">
-                <h3>Результат:</h3>
-                <p>{{ result }}</p>
-            </div>
-        {% endif %}
-    </div>
+    {% if result %}
+        <div class="result">
+            <h3>Результат:</h3>
+            <p>{{ result }}</p>
+        </div>
+    {% endif %}
+
+    <hr>
+    <h2>История вычислений</h2>
+    <p><a href="/ui?sort=id">Сортировать по ID (по возрастанию)</a> | <a href="/ui?sort=date">Сортировать 
+по дате (новые сверху)</a></p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Исходная матрица</th>
+                <th>Результат</th>
+                <th>Дата</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for record in records %}
+            <tr>
+                <td>{{ record.id }}</td>
+                <td>{{ record.original_matrix }}</td>
+                <td>{{ record.processed_vector }}</td>
+                <td>{{ record.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
 </body>
 </html>

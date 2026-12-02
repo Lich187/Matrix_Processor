@@ -9,7 +9,9 @@ from processing_module import calculate_row_products
 import json
 
 app = Flask(__name__)
-app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql+psycopg://postgres:admin123@localhost:5432/matrix_db'
+app.config['SQLALCHEMY_DATABASE_URI'] = (
+    'postgresql+psycopg://postgres:admin123@localhost:5432/matrix_db'
+)
 db.init_app(app)
 
 with app.app_context():
