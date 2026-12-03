@@ -9,6 +9,7 @@
         th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
         th { background-color: #f2f2f2; }
         .result { margin-top: 20px; padding: 15px; background-color: #d4edda; color: #155724; border-radius: 5px; }
+        .error { background-color: #f8d7da !important; color: #721c24 !important; border: 1px solid #f5c6cb !important; }
     </style>
 </head>
 <body>
@@ -20,7 +21,7 @@
     </form>
 
     {% if result %}
-        <div class="result">
+        <div class="result {% if is_error %}error{% endif %}">
             <h3>Результат:</h3>
             <p>{{ result }}</p>
         </div>

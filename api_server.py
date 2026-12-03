@@ -69,6 +69,7 @@ def delete_matrix(id):
 @app.route('/ui', methods=['GET', 'POST'])
 def ui():
     result = None
+    is_error = False
     if request.method == 'POST':
         matrix_str = request.form['matrix_input']
         try:
@@ -82,6 +83,7 @@ def ui():
             db.session.commit()
         except Exception as e:
             result = f"Ошибка: {e}"
+            is_error = True
 
     # Получаем параметр сортировки из URL (например, ?sort=id)
     sort_type = request.args.get('sort', 'id')
@@ -90,7 +92,7 @@ def ui():
     else:
         records = MatrixRecord.query.order_by(MatrixRecord.id.asc()).all()
 
-    return render_template('index.html', result=result, records=records)
+    return render_template('index.html', result=result, records=records, is_error=is_error)
 
 
 if __name__ == '__main__':
