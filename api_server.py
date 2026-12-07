@@ -7,6 +7,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), 'src')))
 from flask import Flask, request, jsonify, render_template
 from database_models import db, MatrixRecord
 from processing_module import calculate_row_products
+from expert_system import run_expert_system
 
 app = Flask(__name__)
 app.config['SQLALCHEMY_DATABASE_URI'] = (
@@ -93,6 +94,20 @@ def ui():
         records = MatrixRecord.query.order_by(MatrixRecord.id.asc()).all()
 
     return render_template('index.html', result=result, records=records, is_error=is_error)
+
+
+# 6. Интеграция с экспертной системой (Уровень 2)
+@app.route('/recommend', methods=['POST'])
+def recommend():
+    data = request.get_json()
+    if not data or 'size' not in data or 'secret' not in data:
+        return jsonify({"error": "Нужны поля: size, secret, is_square"}), 400
+
+    recommendations, applied_rules = run_expert_system(data)
+    return jsonify({
+        "recommendations": recommendations,
+        "explanation": applied_rules
+    }), 200
 
 
 if __name__ == '__main__':
