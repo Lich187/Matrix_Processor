@@ -35,6 +35,7 @@
   "secret": 3,
   "is_square": false
 }
+
 ```
 
 **Пример ответа (JSON):**
