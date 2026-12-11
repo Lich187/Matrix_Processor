@@ -100,11 +100,34 @@ def ui():
 @app.route('/recommend', methods=['POST'])
 def recommend():
     data = request.get_json()
-    if not data or 'size' not in data or 'secret' not in data:
-        return jsonify({"error": "Нужны поля: size, secret, is_square"}), 400
 
-    recommendations, applied_rules = run_expert_system(data)
+    # Теперь мы просим передать ID записи из базы данных
+    if not data or 'record_id' not in data:
+        return jsonify({"error": "Нужно передать record_id (ID записи из БД)"}), 400
+
+    record_id = data['record_id']
+
+    # Ищем матрицу в базе данных по ID (интеграция с ЛР5)
+    record = MatrixRecord.query.get(record_id)
+    if not record:
+        return jsonify({"error": f"Запись с ID {record_id} не найдена в БД"}), 404
+
+    # Достаем матрицу из БД (она хранится в виде строки JSON)
+    matrix = json.loads(record.original_matrix)
+
+    # Автоматически вычисляем факты для экспертной системы на основе данных из БД
+    facts = {
+        'size': len(matrix) * len(matrix[0]) if matrix else 0, # Кол-во элементов
+        'secret': 2,  # Уровень секретности задаем фиксированно (например, средний)
+        'is_square': len(matrix) == len(matrix[0]) if matrix else False # Квадратная ли матрица
+    }
+
+    # Передаем реальные факты из БД в экспертную систему
+    recommendations, applied_rules = run_expert_system(facts)
+
     return jsonify({
+        "record_id": record_id,
+        "matrix_from_db": matrix,
         "recommendations": recommendations,
         "explanation": applied_rules
     }), 200
