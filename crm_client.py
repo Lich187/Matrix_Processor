@@ -1,7 +1,9 @@
 # crm_client.py – Модуль интеграции с CRM (Вариант 8: защита персональных данных)
+# Сквозной проект "Матричный процессор" (ЛР1-ЛР6)
 import json
 import logging
 import requests
+import psycopg2   # Для подключения к базе данных PostgreSQL (ЛР5)
 
 # Настройка логирования (Уровень 2): все действия пишутся в файл crm_sync.log
 logging.basicConfig(
@@ -19,6 +21,52 @@ def load_config(path: str = 'config.json') -> str:
     return data['crm_webhook_url'].rstrip('/')
 
 
+def get_matrix_from_db(record_id: int):
+    """
+    Чтение данных из хранилища проекта (ЛР5).
+    Подключается к PostgreSQL и достаёт матрицу по её ID из таблицы matrix_record.
+    Возвращает строку JSON или None, если запись не найдена.
+    """
+    # Параметры подключения к БД (те же, что использовались в ЛР5)
+    conn = psycopg2.connect(
+        dbname='matrix_db',
+        user='postgres',
+        password='admin123',
+        host='localhost',
+        port='5432'
+    )
+    cur = conn.cursor()
+    cur.execute("SELECT original_matrix FROM matrix_record WHERE id = %s;", (record_id,))
+    row = cur.fetchone()
+    cur.close()
+    conn.close()
+
+    if row:
+        logging.info(f'Из БД получена матрица (ID={record_id}): {row[0]}')
+        return row[0]
+    else:
+
+        logging.warning(f'Запись с ID={record_id} не найдена в БД')
+        return None
+
+
+def get_all_matrix_ids():
+    """Возвращает список всех ID матриц из таблицы matrix_record."""
+    conn = psycopg2.connect(
+        dbname='matrix_db',
+        user='postgres',
+        password='admin123',
+        host='localhost',
+        port='5432'
+    )
+    cur = conn.cursor()
+    cur.execute("SELECT id FROM matrix_record ORDER BY id;")
+    rows = cur.fetchall()
+    cur.close()
+    conn.close()
+    return [row[0] for row in rows]
+
+
 def mask_personal_data(client: dict) -> dict:
     """
     Задача Варианта 8: Защита персональных данных перед отправкой в CRM.
@@ -31,7 +79,7 @@ def mask_personal_data(client: dict) -> dict:
     if phone and len(phone) >= 4:
         masked['phone'] = '***' + phone[-4:]
 
-    # Маскировка email: ivan.petrov@example.com -> i***@example.com
+    # Маскировка email: matrix.user@example.com -> m***@example.com
     email = masked.get('email', '')
     if email and '@' in email:
         name, domain = email.split('@', 1)
@@ -52,12 +100,14 @@ def is_duplicate_contact(webhook_url: str, last_name: str) -> bool:
         response.raise_for_status()
         data = response.json()
         contacts = data.get('result', [])
+        # Проверяем, есть ли уже контакт с такой фамилией
         for contact in contacts:
             if contact.get('LAST_NAME') == last_name:
                 logging.info(f'Найден дубликат контакта с фамилией: {last_name}')
                 return True
         return False
     except Exception as e:
+        # Если не удалось получить список — считаем, что дубликата нет
         logging.error(f'Ошибка проверки дубликата: {e}')
         return False
 
@@ -107,7 +157,7 @@ def create_contact_and_deal(webhook_url: str, client: dict, order: dict):
     print(f'Контакт создан в CRM. ID контакта: {contact_id}')
 
     print('Операция 2: Создание сделки...')
-    # Создаем сделку, привязанную к контакту
+    # Создаём сделку, привязанную к контакту
     deal_data = {
         'fields': {
             'TITLE': f"Заказ №{order['id']} ({order['product']})",
@@ -121,21 +171,32 @@ def create_contact_and_deal(webhook_url: str, client: dict, order: dict):
         print(f'Сделка успешно создана! ID сделки: {deal_res.get("result")}')
 
 if __name__ == '__main__':
-    # Данные из нашего сквозного проекта (Матричный процессор)
-    # Вместо имени клиента — название операции/пользователя
-    matrix_client = {
-        'name': 'Пользователь Матричного процессора',
-        'last_name': 'Тестовый',
-        'phone': '+79001234567',
-        'email': 'matrix.user@example.com'
-    }
-    # Вместо заказа — информация о вычислении матрицы
-    matrix_order = {
-        'id': 1,
-        'product': 'Обработка матрицы [[2, 3], [4, 5]]',
-        'amount': 0
-    }
+    # Автоматически получаем все ID из БД
+    record_ids = get_all_matrix_ids()
+    print(f'Найдены ID в БД: {record_ids}')
 
-    print('Запуск интеграции с CRM (Матричный процессор)')
+    print('Запуск интеграции с CRM (данные из БД)')
     CRM_URL = load_config()
-    create_contact_and_deal(CRM_URL, matrix_client, matrix_order)
+
+    for record_id in record_ids:
+        matrix_json = get_matrix_from_db(record_id)
+        if not matrix_json:
+            continue
+
+        matrix = json.loads(matrix_json)
+        print(f'\nОбработка матрицы ID={record_id}: {matrix}')
+
+        sample_client = {
+            'name': f'Пользователь {record_id}',
+            'last_name': f'Тестовый_{record_id}',
+            'phone': f'+79001234567{record_id}',
+            'email': f'matrix.user{record_id}@example.com'
+        }
+
+        matrix_order = {
+            'id': record_id,
+            'product': f'Обработка матрицы {matrix}',
+            'amount': 0
+        }
+
+        create_contact_and_deal(CRM_URL, sample_client, matrix_order)
