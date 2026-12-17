@@ -169,6 +169,7 @@ def create_contact_and_deal(webhook_url: str, client: dict, order: dict):
     if deal_res:
         print(f'Сделка успешно создана! ID сделки: {deal_res.get("result")}')
 
+
 if __name__ == '__main__':
     # Автоматически получаем все ID из БД
     record_ids = get_all_matrix_ids()
