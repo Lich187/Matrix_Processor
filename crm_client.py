@@ -15,18 +15,18 @@ logging.basicConfig(
 
 
 def load_config(path: str = 'config.json') -> str:
-    """Загружает URL вебхука CRM из файла конфигурации."""
+    '''Загружает URL вебхука CRM из файла конфигурации.'''
     with open(path, 'r', encoding='utf-8') as f:
         data = json.load(f)
     return data['crm_webhook_url'].rstrip('/')
 
 
 def get_matrix_from_db(record_id: int):
-    """
+    '''
     Чтение данных из хранилища проекта (ЛР5).
     Подключается к PostgreSQL и достаёт матрицу по её ID из таблицы matrix_record.
     Возвращает строку JSON или None, если запись не найдена.
-    """
+    '''
     # Параметры подключения к БД (те же, что использовались в ЛР5)
     conn = psycopg2.connect(
         dbname='matrix_db',
@@ -45,13 +45,12 @@ def get_matrix_from_db(record_id: int):
         logging.info(f'Из БД получена матрица (ID={record_id}): {row[0]}')
         return row[0]
     else:
-
         logging.warning(f'Запись с ID={record_id} не найдена в БД')
         return None
 
 
 def get_all_matrix_ids():
-    """Возвращает список всех ID матриц из таблицы matrix_record."""
+    '''Возвращает список всех ID матриц из таблицы matrix_record.'''
     conn = psycopg2.connect(
         dbname='matrix_db',
         user='postgres',
@@ -68,10 +67,10 @@ def get_all_matrix_ids():
 
 
 def mask_personal_data(client: dict) -> dict:
-    """
+    '''
     Задача Варианта 8: Защита персональных данных перед отправкой в CRM.
     Маскируем телефон (оставляем последние 4 цифры) и email (частично).
-    """
+    '''
     masked = client.copy()
 
     # Маскировка телефона: +79001234567 -> ***4567
@@ -90,10 +89,10 @@ def mask_personal_data(client: dict) -> dict:
 
 
 def is_duplicate_contact(webhook_url: str, last_name: str) -> bool:
-    """
+    '''
     Уровень 2: Реальная защита от дубликатов.
     Отправляет запрос к CRM для получения списка контактов и проверяет фамилию.
-    """
+    '''
     url = f'{webhook_url}/crm.contact.list.json'
     try:
         response = requests.post(url, json={}, timeout=10)
@@ -113,7 +112,7 @@ def is_duplicate_contact(webhook_url: str, last_name: str) -> bool:
 
 
 def call_crm_method(webhook_url: str, method: str, payload: dict):
-    """Отправляет POST-запрос к методу REST API CRM с обработкой ошибок."""
+    '''Отправляет POST-запрос к методу REST API CRM с обработкой ошибок.'''
     url = f'{webhook_url}/{method}.json'
     try:
         response = requests.post(url, json=payload, timeout=10)
@@ -129,7 +128,7 @@ def call_crm_method(webhook_url: str, method: str, payload: dict):
 
 
 def create_contact_and_deal(webhook_url: str, client: dict, order: dict):
-    """Создание контакта (с защитой данных) и сделки в CRM."""
+    '''Создание контакта (с защитой данных) и сделки в CRM.'''
     print('Операция 1: Создание контакта в CRM...')
 
     # Проверка на дубликат (Уровень 2)
