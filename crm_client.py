@@ -73,7 +73,7 @@ def mask_personal_data(client: dict) -> dict:
     '''
     masked = client.copy()
 
-    # Маскировка телефона: +79001234567 -> ***4567
+    # Маскировка телефона: +79001234562 -> ***4562
     phone = masked.get('phone', '')
     if phone and len(phone) >= 4:
         masked['phone'] = '***' + phone[-4:]
@@ -189,7 +189,7 @@ if __name__ == '__main__':
         sample_client = {
             'name': f'Пользователь {record_id}',
             'last_name': f'Тестовый_{record_id}',
-            'phone': f'+79001234567{record_id}',
+            'phone': f'+7900123456{record_id}',
             'email': f'matrix.user{record_id}@example.com'
         }
 
